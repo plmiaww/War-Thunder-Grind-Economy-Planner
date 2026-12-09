@@ -17,5 +17,6 @@ An interactive Research Points (RP), Silver Lions (SL), and event grind calculat
 ## Quick Start
 
 1. Clone or download this repository.
-2. Open `index.html` directly in any modern browser — no build step or server required.
-3. *(Optional)* Enable **GitHub Pages** in `Settings → Pages` to access your planner from any device.
+2* If you download the .zip, then unpack it into a folder of your own choice.
+3. Open `index.html` directly in any modern browser — no build step or server required.
+4. *(Optional)* Enable **GitHub Pages** in `Settings → Pages` to access your planner from any device.
