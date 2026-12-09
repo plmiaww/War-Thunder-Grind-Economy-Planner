@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WT Grind & Economy Planner // v1.0</title>
+  <!-- Import nowoczesnych, technicznych czcionek z Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       1. ZMIENNE KOLORYSTYCZNE I STYL TACTICAL HUD (KLIMAT WAR THUNDER)
+       ========================================================================== */
+    :root {
+      --bg-main: #0e1115;
+      --bg-panel: #161b22;
+      --bg-input: #0d1014;
+      --border-color: #28303d;
+      --border-highlight: #3a4556;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* Akcenty inspirowane interfejsem gry */
+      --wt-orange: #e07a16;
+      --wt-orange-hover: #f58a1f;
+      --wt-rp-blue: #38bdf8;
+      --wt-rp-glow: rgba(56, 189, 248, 0.25);
+      --wt-sl-silver: #cbd5e1;
+      --wt-sl-gold: #eab308;
+
+      --status-ok: #10b981;
+      --status-ok-bg: rgba(16, 185, 129, 0.12);
+      --status-warn: #ef4444;
+      --status-warn-bg: rgba(239, 68, 68, 0.12);
+
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      /* Subtelna siatka taktyczna w tle */
+      background-image: 
+        linear-gradient(rgba(40, 48, 61, 0.18) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(40, 48, 61, 0.18) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       2. NAGŁÓWEK APLIKACJI (TOP BAR)
+       ========================================================================== */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-top: 3px solid var(--wt-orange);
+      border-radius: 8px;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: rgba(224, 122, 22, 0.15);
+      border: 1px solid var(--wt-orange);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      color: var(--wt-orange);
+    }
+
+    .brand h1 {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-family: var(--font-display);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 6px 12px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--status-ok);
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--status-ok);
+      box-shadow: 0 0 8px var(--status-ok);
+    }
+
+    /* ==========================================================================
+       3. GŁÓWNA SIATKA DASHBOARDU (2 KOLUMNY)
+       ========================================================================== */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 22px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ==========================================================================
+       4. FORMULARZE I POLA TEKSTOWE
+       ========================================================================== */
+    .form-section-label {
+      font-size: 0.72rem;
+      font-family: var(--font-display);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--wt-orange);
+      margin: 16px 0 10px 0;
+    }
+
+    .form-section-label:first-of-type {
+      margin-top: 0;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-row .form-group {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 600;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--wt-orange);
+      box-shadow: 0 0 0 3px rgba(224, 122, 22, 0.15);
+    }
+
+    /* Szybkie przyciski boosterów */
+    .booster-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .pill-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      padding: 4px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--border-highlight);
+      color: var(--text-primary);
+    }
+
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--wt-rp-blue);
+      color: var(--wt-rp-blue);
+    }
+
+    /* Checkbox szkolenia załogi */
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      padding: 10px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 8px;
+      user-select: none;
+    }
+
+    .checkbox-row input {
+      accent-color: var(--wt-orange);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .checkbox-row span {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       5. PRAWA KOLUMNA: RAPORT TAKTYCZNY I PASKI POSTĘPU
+       ========================================================================== */
+    .target-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(90deg, rgba(224, 122, 22, 0.14), rgba(22, 27, 34, 0.4));
+      border: 1px solid rgba(224, 122, 22, 0.35);
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+
+    .target-banner h2 {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .target-nation {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      color: var(--wt-orange);
+    }
+
+    /* Pasek postępu RP */
+    .progress-box {
+      margin-bottom: 20px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .progress-percent {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--wt-rp-blue);
+    }
+
+    .progress-numbers {
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 18px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 99px;
+      overflow: hidden;
+      padding: 2px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0284c7, var(--wt-rp-blue));
+      border-radius: 99px;
+      box-shadow: 0 0 12px var(--wt-rp-glow);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Kafelki KPI (Liczba bitew, Pozostałe RP) */
+    .stats-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 14px;
+    }
+
+    .stat-card-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .stat-card-value {
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stat-card-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Alert ekonomii SL */
+    .economy-box {
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border-color);
+      transition: all 0.25s;
+    }
+
+    .economy-box.ok {
+      background: var(--status-ok-bg);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .economy-box.warn {
+      background: var(--status-warn-bg);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .economy-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+    }
+
+    .economy-box.ok .economy-header { color: var(--status-ok); }
+    .economy-box.warn .economy-header { color: var(--status-warn); }
+
+    .economy-details {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       6. MODUŁ DODAWANIA WYNIKU BITWY ("DO BITWY!" / LOG)
+       ========================================================================== */
+    .battle-logger {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed var(--border-highlight);
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .battle-logger-title {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    .logger-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    @media (max-width: 540px) {
+      .logger-inputs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-primary {
+      background: var(--wt-orange);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 11px 18px;
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background: var(--wt-orange-hover);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--status-warn);
+      color: var(--status-warn);
+    }
+
+    /* Historia ostatnich bitew */
+    .history-list {
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
+
+    .history-badges {
+      display: flex;
+      gap: 12px;
+      font-family: var(--font-display);
+      font-weight: 600;
+    }
+
+    .rp-text { color: var(--wt-rp-blue); }
+    .sl-text { color: var(--wt-sl-silver); }
+
+    .empty-history {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding: 14px;
+    }
+
+    /* Szybkie presety 1-klik i powiadomienia */
+    .quick-presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 8px 6px;
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--wt-orange);
+      background: rgba(224, 122, 22, 0.1);
+    }
+
+    .preset-btn span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .btn-live {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-live.active {
+      border-color: var(--wt-rp-blue);
+      color: var(--wt-rp-blue);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-panel);
+      border: 1px solid var(--wt-orange);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 50;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Ikony SVG */
+    .icon-inline {
+      width: 14px;
+      height: 14px;
+      vertical-align: -2px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- NAGŁÓWEK -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <!-- Ikona celownika taktycznego -->
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"></circle>
+          <line x1="12" y1="2" x2="12" y2="6"></line>
+          <line x1="12" y1="18" x2="12" y2="22"></line>
+          <line x1="2" y1="12" x2="6" y2="12"></line>
+          <line x1="18" y1="12" x2="22" y2="12"></line>
+        </svg>
+      </div>
+      <div>
+        <h1>WT Grind & Economy Planner</h1>
+        <span>Kalkulator postępu badań (RP) i budżetu Srebrnych Lwów (SL)</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-live" id="liveSyncBtn" title="Automatycznie wykrywa koniec meczu przez lokalną telemetrię WT (localhost:8111)">
+        WT Live Sync: WYŁ
+      </button>
+      <div class="sync-badge" title="Dane zapisują się automatycznie w przeglądarce">
+        <span class="sync-dot"></span>
+        Auto-zapis aktywny
+      </div>
+      <button type="button" class="btn-ghost" id="resetBtn">Resetuj dane</button>
+    </div>
+  </header>
+
+  <!-- GŁÓWNY DASHBOARD -->
+  <main class="dashboard-grid">
+
+    <!-- LEWA KOLUMNA: PARAMETRY MASZYNY I GRACZA -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>1. Parametry celu i konta</span>
+      </div>
+
+      <div class="form-section-label">Docelowa maszyna</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="vehicleName">Nazwa pojazdu / samolotu</label>
+          <input type="text" id="vehicleName" value="Leopard 2A4" placeholder="np. F-16C / T-80BVM" />
+        </div>
+        <div class="form-group">
+          <label for="nationSelect">Nacja</label>
+          <select id="nationSelect">
+            <option value="GER">Niemcy (GER)</option>
+            <option value="USA">USA</option>
+            <option value="USSR">ZSRR (USSR)</option>
+            <option value="GBR">Wielka Brytania</option>
+            <option value="JPN">Japonia</option>
+            <option value="CHN">Chiny</option>
+            <option value="ITA">Włochy</option>
+            <option value="FRA">Francja</option>
+            <option value="SWE">Szwecja</option>
+            <option value="ISR">Izrael</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="totalRP">
+            <svg class="icon-inline rp-text" viewBox="0 0 24 24" fill="currentColor"><path d="M9 21c0 .5.4 1 1 1h4c.6 0 1-.5 1-1v-1H9v1zm3-19C8.1 2 5 5.1 5 9c0 2.4 1.2 4.5 3 5.7V17c0 .5.4 1 1 1h6c.6 0 1-.5 1-1v-2.3c1.8-1.3 3-3.4 3-5.7 0-3.9-3.1-7-7-7z"/></svg>
+            Koszt badań (RP)
+          </label>
+          <input type="number" id="totalRP" min="0" step="100" value="250000" />
+        </div>
+        <div class="form-group">
+          <label for="currentRP">Już zbadane (RP)</label>
+          <input type="number" id="currentRP" min="0" step="100" value="115000" />
+        </div>
+      </div>
+
+      <div class="form-section-label">Ekonomia Srebrnych Lwów (SL)</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="vehicleCostSL">Cena zakupu maszyny (SL)</label>
+          <input type="number" id="vehicleCostSL" min="0" step="1000" value="690000" />
+        </div>
+        <div class="form-group">
+          <label for="currentSL">Twój stan konta (SL)</label>
+          <input type="number" id="currentSL" min="0" step="1000" value="540000" />
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="includeCrew" checked />
+        <span>Dolicz przeszkolenie podstawowej załogi (~28.5% ceny maszyny)</span>
+      </label>
+
+      <div class="form-section-label">Twoje średnie wyniki i boostery</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="avgRP">Średnie RP na bitwę</label>
+          <input type="number" id="avgRP" min="1" step="100" value="4200" />
+        </div>
+        <div class="form-group">
+          <label for="avgSL">Średnie SL na bitwę (na czysto)</label>
+          <input type="number" id="avgSL" min="1" step="500" value="22000" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="rpBooster">Aktywny booster RP (%)</label>
+        <input type="number" id="rpBooster" min="0" max="900" step="5" value="0" />
+        <div class="booster-pills" id="boosterPills">
+          <button type="button" class="pill-btn active" data-boost="0">0%</button>
+          <button type="button" class="pill-btn" data-boost="15">+15%</button>
+          <button type="button" class="pill-btn" data-boost="30">+30%</button>
+          <button type="button" class="pill-btn" data-boost="75">+75%</button>
+          <button type="button" class="pill-btn" data-boost="150">+150%</button>
+          <button type="button" class="pill-btn" data-boost="300">+300%</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRAWA KOLUMNA: RAPORT TAKTYCZNY I REJESTR BITEW -->
+    <section class="panel">
+      <div class="panel-title">
+        <span>2. Raport taktyczny na żywo</span>
+      </div>
+
+      <!-- Baner wybranego pojazdu -->
+      <div class="target-banner">
+        <h2 id="displayVehicleName">Leopard 2A4</h2>
+        <span class="target-nation" id="displayNation">GER</span>
+      </div>
+
+      <!-- Pasek postępu badań -->
+      <div class="progress-box">
+        <div class="progress-header">
+          <span class="progress-percent" id="progressPercent">46.0%</span>
+          <span class="progress-numbers" id="progressNumbers">115 000 / 250 000 RP</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <!-- Główne kafelki wyliczeń -->
+      <div class="stats-cards">
+        <div class="stat-card">
+          <div class="stat-card-label">Szacowana liczba bitew</div>
+          <div class="stat-card-value" id="battlesLeft">33 bitwy</div>
+          <div class="stat-card-sub" id="timeEstimate">ok. 6 godz. 36 min gry</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Pozostało do zbadania</div>
+          <div class="stat-card-value rp-text" id="remainingRP">135 000 RP</div>
+          <div class="stat-card-sub" id="effectiveRPInfo">Tempo: 4 200 RP / bitwę</div>
+        </div>
+      </div>
+
+      <!-- Status budżetu SL -->
+      <div class="economy-box warn" id="economyBox">
+        <div class="economy-header">
+          <span id="economyStatusTitle">BRAKUJE SREBRNYCH LWÓW</span>
+          <span id="economyDiff">-346 650 SL</span>
+        </div>
+        <div class="economy-details">
+          <span id="totalCostBreakdown">Koszt całkowity (z załogą): 886 650 SL</span>
+          <span id="slFarmBattles">Potrzeba ok. 16 bitew farmy SL</span>
+        </div>
+      </div>
+
+      <!-- Szybkie dodawanie wyniku bitwy -->
+      <div class="battle-logger">
+        <div class="battle-logger-title">+ Szybki zapis bitwy (1 klik lub Ctrl+V tekstu z raportu)</div>
+        <div class="quick-presets">
+          <button type="button" class="preset-btn" data-mult-rp="0.6" data-mult-sl="0.55">
+            Porażka (1 klik)
+            <span id="presetLowLabel">+2 520 RP</span>
+          </button>
+          <button type="button" class="preset-btn" data-mult-rp="1.0" data-mult-sl="1.0">
+            Średnia (1 klik)
+            <span id="presetMidLabel">+4 200 RP</span>
+          </button>
+          <button type="button" class="preset-btn" data-mult-rp="1.45" data-mult-sl="1.4">
+            Wygrana / Ace
+            <span id="presetHighLabel">+6 090 RP</span>
+          </button>
+        </div>
+        <form id="battleForm" class="logger-inputs">
+          <div>
+            <label for="matchRP">Zdobyte RP</label>
+            <input type="number" id="matchRP" min="0" placeholder="np. 4850" required />
+          </div>
+          <div>
+            <label for="matchSL">Zdobyte SL</label>
+            <input type="number" id="matchSL" placeholder="np. 26500" required />
+          </div>
+          <button type="submit" class="btn-primary">Dodaj wynik</button>
+        </form>
+      </div>
+
+      <!-- Historia bitew z bieżącej sesji -->
+      <div>
+        <div class="form-section-label" style="margin-top: 0;">Ostatnie zarejestrowane bitwy</div>
+        <div class="history-list" id="historyList">
+          <div class="empty-history">Brak zapisanych bitew. Dodaj pierwszą powyżej po meczu!</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast-banner" id="toastBanner"></div>
+
+<script>
+  /* ==========================================================================
+     LOGIKA APLIKACJI WT GRIND & ECONOMY PLANNER
+     ========================================================================== */
+
+  const STORAGE_KEY = 'wt_grind_planner_v1';
+
+  // Domyślny stan startowy aplikacji
+  const defaultState = {
+    vehicleName: 'Leopard 2A4',
+    nation: 'GER',
+    totalRP: 250000,
+    currentRP: 115000,
+    vehicleCostSL: 690000,
+    currentSL: 540000,
+    includeCrew: true,
+    avgRP: 4200,
+    avgSL: 22000,
+    rpBooster: 0,
+    history: []
+  };
+
+  let state = loadState();
+  let resetConfirmTimeout = null;
+
+  // Referencje do elementów DOM
+  const els = {
+    vehicleName: document.getElementById('vehicleName'),
+    nationSelect: document.getElementById('nationSelect'),
+    totalRP: document.getElementById('totalRP'),
+    currentRP: document.getElementById('currentRP'),
+    vehicleCostSL: document.getElementById('vehicleCostSL'),
+    currentSL: document.getElementById('currentSL'),
+    includeCrew: document.getElementById('includeCrew'),
+    avgRP: document.getElementById('avgRP'),
+    avgSL: document.getElementById('avgSL'),
+    rpBooster: document.getElementById('rpBooster'),
+    boosterPills: document.querySelectorAll('.pill-btn'),
+
+    // Wyjścia (UI)
+    displayVehicleName: document.getElementById('displayVehicleName'),
+    displayNation: document.getElementById('displayNation'),
+    progressPercent: document.getElementById('progressPercent'),
+    progressNumbers: document.getElementById('progressNumbers'),
+    progressFill: document.getElementById('progressFill'),
+    battlesLeft: document.getElementById('battlesLeft'),
+    timeEstimate: document.getElementById('timeEstimate'),
+    remainingRP: document.getElementById('remainingRP'),
+    effectiveRPInfo: document.getElementById('effectiveRPInfo'),
+    economyBox: document.getElementById('economyBox'),
+    economyStatusTitle: document.getElementById('economyStatusTitle'),
+    economyDiff: document.getElementById('economyDiff'),
+    totalCostBreakdown: document.getElementById('totalCostBreakdown'),
+    slFarmBattles: document.getElementById('slFarmBattles'),
+
+    // Formularz bitwy i historia
+    battleForm: document.getElementById('battleForm'),
+    matchRP: document.getElementById('matchRP'),
+    matchSL: document.getElementById('matchSL'),
+    historyList: document.getElementById('historyList'),
+    resetBtn: document.getElementById('resetBtn'),
+    liveSyncBtn: document.getElementById('liveSyncBtn'),
+    toastBanner: document.getElementById('toastBanner'),
+    presetBtns: document.querySelectorAll('.preset-btn'),
+    presetLowLabel: document.getElementById('presetLowLabel'),
+    presetMidLabel: document.getElementById('presetMidLabel'),
+    presetHighLabel: document.getElementById('presetHighLabel')
+  };
+
+  /**
+   * Bezpieczny odczyt danych z localStorage przeglądarki
+   */
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        return { ...defaultState, ...JSON.parse(saved) };
+      }
+    } catch (err) {
+      console.warn('Nie udało się odczytać pamięci localStorage:', err);
+    }
+    return { ...defaultState };
+  }
+
+  /**
+   * Zapis bieżącego stanu do localStorage
+   */
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      console.warn('Nie udało się zapisać danych:', err);
+    }
+  }
+
+  /**
+   * Formatowanie liczb ze spacją jako separatorem tysięcy (np. 250 000)
+   */
+  function formatNum(num) {
+    return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }
+
+  /**
+   * Polska odmiana słowa "bitwa"
+   */
+  function pluralBattles(count) {
+    if (count === 1) return '1 bitwa';
+    const lastDigit = count % 10;
+    const lastTwoDigits = count % 100;
+    if (lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14)) {
+      return `${count} bitwy`;
+    }
+    return `${count} bitew`;
+  }
+
+  /**
+   * Wypełnienie formularzy wartościami ze stanu aplikacji
+   */
+  function syncInputsFromState() {
+    els.vehicleName.value = state.vehicleName;
+    els.nationSelect.value = state.nation;
+    els.totalRP.value = state.totalRP;
+    els.currentRP.value = state.currentRP;
+    els.vehicleCostSL.value = state.vehicleCostSL;
+    els.currentSL.value = state.currentSL;
+    els.includeCrew.checked = state.includeCrew;
+    els.avgRP.value = state.avgRP;
+    els.avgSL.value = state.avgSL;
+    els.rpBooster.value = state.rpBooster;
+
+    updateBoosterPillsUI();
+  }
+
+  /**
+   * Podświetlenie aktywnego przycisku boostera
+   */
+  function updateBoosterPillsUI() {
+    els.boosterPills.forEach(btn => {
+      const val = Number(btn.dataset.boost);
+      btn.classList.toggle('active', val === Number(state.rpBooster));
+    });
+  }
+
+  /**
+   * Główna funkcja przeliczająca statystyki i odświeżająca interfejs
+   */
+  function recalculateAndRender() {
+    // 1. Dane podstawowe
+    const name = state.vehicleName.trim() || 'Nieznana maszyna';
+    els.displayVehicleName.textContent = name;
+    els.displayNation.textContent = state.nation;
+
+    const totalRP = Math.max(1, Number(state.totalRP) || 0);
+    const currentRP = Math.max(0, Number(state.currentRP) || 0);
+    const remainingRP = Math.max(0, totalRP - currentRP);
+
+    // 2. Procent i pasek postępu
+    const pct = Math.min(100, (currentRP / totalRP) * 100);
+    els.progressPercent.textContent = `${pct.toFixed(1)}%`;
+    els.progressNumbers.textContent = `${formatNum(currentRP)} / ${formatNum(totalRP)} RP`;
+    els.progressFill.style.width = `${pct}%`;
+
+    // 3. Obliczenia bitew RP (z uwzględnieniem boostera)
+    const avgRP = Math.max(1, Number(state.avgRP) || 1);
+    const booster = Math.max(0, Number(state.rpBooster) || 0);
+    const effectiveRP = Math.round(avgRP * (1 + booster / 100));
+    const battlesNeeded = remainingRP === 0 ? 0 : Math.ceil(remainingRP / effectiveRP);
+
+    els.battlesLeft.textContent = remainingRP === 0 ? 'ZBADANO!' : pluralBattles(battlesNeeded);
+    els.remainingRP.textContent = `${formatNum(remainingRP)} RP`;
+    els.effectiveRPInfo.textContent = `Tempo: ${formatNum(effectiveRP)} RP / bitwę`;
+
+    // Szacowany czas gry (przy założeniu średnio 12 minut na bitwę)
+    const totalMinutes = battlesNeeded * 12;
+    const hours = Math.floor(totalMinutes / 60);
+    const mins = totalMinutes % 60;
+    els.timeEstimate.textContent = battlesNeeded === 0
+      ? 'Maszyna gotowa do zakupu'
+      : `ok. ${hours} godz. ${mins} min gry`;
+
+    // Aktualizacja etykiet na przyciskach szybkiego zapisu 1-klik
+    els.presetLowLabel.textContent = `+${formatNum(Math.round(effectiveRP * 0.6))} RP`;
+    els.presetMidLabel.textContent = `+${formatNum(effectiveRP)} RP`;
+    els.presetHighLabel.textContent = `+${formatNum(Math.round(effectiveRP * 1.45))} RP`;
+
+    // 4. Ekonomia Srebrnych Lwów (SL)
+    const vehicleCost = Math.max(0, Number(state.vehicleCostSL) || 0);
+    const crewCost = state.includeCrew ? Math.round(vehicleCost * 0.285) : 0;
+    const totalSLNeeded = vehicleCost + crewCost;
+    const currentSL = Math.max(0, Number(state.currentSL) || 0);
+    const balanceSL = currentSL - totalSLNeeded;
+    const avgSL = Math.max(1, Number(state.avgSL) || 1);
+
+    els.totalCostBreakdown.textContent = state.includeCrew
+      ? `Maszyna + Załoga: ${formatNum(totalSLNeeded)} SL`
+      : `Koszt zakupu maszyny: ${formatNum(totalSLNeeded)} SL`;
+
+    if (balanceSL >= 0) {
+      els.economyBox.className = 'economy-box ok';
+      els.economyStatusTitle.textContent = 'BUDŻET ZABEZPIECZONY';
+      els.economyDiff.textContent = `+${formatNum(balanceSL)} SL zapasu`;
+      els.slFarmBattles.textContent = 'Stać Cię na zakup i załogę';
+    } else {
+      const deficit = Math.abs(balanceSL);
+      const farmBattles = Math.ceil(deficit / avgSL);
+      els.economyBox.className = 'economy-box warn';
+      els.economyStatusTitle.textContent = 'BRAKUJE SREBRNYCH LWÓW';
+      els.economyDiff.textContent = `-${formatNum(deficit)} SL`;
+      els.slFarmBattles.textContent = `Potrzeba ok. ${pluralBattles(farmBattles)} farmy SL`;
+    }
+
+    renderHistory();
+    saveState();
+  }
+
+  /**
+   * Renderowanie listy ostatnich bitew
+   */
+  function renderHistory() {
+    if (!state.history || state.history.length === 0) {
+      els.historyList.innerHTML = '<div class="empty-history">Brak zapisanych bitew. Dodaj pierwszą powyżej po meczu!</div>';
+      return;
+    }
+
+    els.historyList.innerHTML = state.history.map((item, idx) => `
+      <div class="history-item">
+        <span>Bitwa #${state.history.length - idx} <small style="color: var(--text-muted)">(${item.time})</small></span>
+        <div class="history-badges">
+          <span class="rp-text">+${formatNum(item.rp)} RP</span>
+          <span class="sl-text">${item.sl >= 0 ? '+' : ''}${formatNum(item.sl)} SL</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  /* ==========================================================================
+     NASŁUCHIWANIE ZDARZEŃ (INTERAKCJE UŻYTKOWNIKA)
+     ========================================================================== */
+
+  // Aktualizacja stanu podczas wpisywania w pola formularza
+  const inputBindings = [
+    ['vehicleName', 'value'],
+    ['nationSelect', 'value'],
+    ['totalRP', 'number'],
+    ['currentRP', 'number'],
+    ['vehicleCostSL', 'number'],
+    ['currentSL', 'number'],
+    ['includeCrew', 'checked'],
+    ['avgRP', 'number'],
+    ['avgSL', 'number'],
+    ['rpBooster', 'number']
+  ];
+
+  inputBindings.forEach(([id, type]) => {
+    const el = els[id];
+    const eventName = type === 'checked' || id === 'nationSelect' ? 'change' : 'input';
+    el.addEventListener(eventName, () => {
+      const stateKey = id === 'nationSelect' ? 'nation' : id;
+      if (type === 'checked') {
+        state[stateKey] = el.checked;
+      } else if (type === 'number') {
+        state[stateKey] = Number(el.value);
+      } else {
+        state[stateKey] = el.value;
+      }
+      if (id === 'rpBooster') updateBoosterPillsUI();
+      recalculateAndRender();
+    });
+  });
+
+  // Szybkie przyciski boosterów
+  els.boosterPills.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const boostVal = Number(btn.dataset.boost);
+      state.rpBooster = boostVal;
+      els.rpBooster.value = boostVal;
+      updateBoosterPillsUI();
+      recalculateAndRender();
+    });
+  });
+
+  // Dodanie wyniku zakończonej bitwy
+  function logBattleResult(earnedRP, earnedSL, sourceTag = '') {
+    state.currentRP = Number(state.currentRP) + earnedRP;
+    state.currentSL = Math.max(0, Number(state.currentSL) + earnedSL);
+
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+
+    state.history.unshift({
+      rp: earnedRP,
+      sl: earnedSL,
+      time: sourceTag ? `${timeStr} • ${sourceTag}` : timeStr
+    });
+
+    if (state.history.length > 15) state.history.pop();
+    syncInputsFromState();
+    recalculateAndRender();
+    showToast(`Zapisano: +${formatNum(earnedRP)} RP | +${formatNum(earnedSL)} SL`);
+  }
+
+  function showToast(message) {
+    els.toastBanner.textContent = message;
+    els.toastBanner.classList.add('show');
+    clearTimeout(els.toastBanner._timer);
+    els.toastBanner._timer = setTimeout(() => {
+      els.toastBanner.classList.remove('show');
+    }, 3000);
+  }
+
+  els.battleForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const earnedRP = Math.max(0, Number(els.matchRP.value) || 0);
+    const earnedSL = Number(els.matchSL.value) || 0;
+    els.matchRP.value = '';
+    els.matchSL.value = '';
+    logBattleResult(earnedRP, earnedSL);
+  });
+
+  // 1. Szybkie presety 1-klik (zero wpisywania)
+  els.presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const multRP = Number(btn.dataset.multRp);
+      const multSL = Number(btn.dataset.multSl);
+      const booster = Math.max(0, Number(state.rpBooster) || 0);
+      const effectiveRP = Math.round((Number(state.avgRP) || 1) * (1 + booster / 100));
+      const rp = Math.round(effectiveRP * multRP);
+      const sl = Math.round((Number(state.avgSL) || 1) * multSL);
+      logBattleResult(rp, sl, '1-Klik');
+    });
+  });
+
+  // 2. Smart Paste: wklejenie skopiowanego tekstu z podsumowania bitwy w hangarze (Ctrl+V)
+  document.addEventListener('paste', (e) => {
+    if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    const text = (e.clipboardData || window.clipboardData).getData('text');
+    if (!text) return;
+
+    // Szukamy liczb obok oznaczeń RP/PB oraz SL
+    const rpMatch = text.match(/([\d\s.,]+)\s*(?:RP|PB|punktów badań)/i);
+    const slMatch = text.match(/([\d\s.,]+)\s*(?:SL|Srebrnych Lwów)/i);
+
+    if (rpMatch || slMatch) {
+      const parsedRP = rpMatch ? parseInt(rpMatch[1].replace(/[^\d]/g, ''), 10) || 0 : 0;
+      const parsedSL = slMatch ? parseInt(slMatch[1].replace(/[^\d]/g, ''), 10) || 0 : 0;
+      if (parsedRP > 0 || parsedSL > 0) {
+        logBattleResult(parsedRP, parsedSL, 'Schowek');
+      }
+    }
+  });
+
+  // 3. Opcjonalny Auto-Sync z lokalnym serwerem telemetrii War Thunder (localhost:8111)
+  let liveSyncInterval = null;
+  let wasInBattle = false;
+
+  els.liveSyncBtn.addEventListener('click', () => {
+    if (liveSyncInterval) {
+      clearInterval(liveSyncInterval);
+      liveSyncInterval = null;
+      wasInBattle = false;
+      els.liveSyncBtn.classList.remove('active');
+      els.liveSyncBtn.textContent = 'WT Live Sync: WYŁ';
+      showToast('Wyłączono nasłuch telemetrii War Thunder');
+      return;
+    }
+
+    els.liveSyncBtn.classList.add('active');
+    els.liveSyncBtn.textContent = 'WT Live Sync: SZUKAM...';
+    showToast('Nasłuchuję localhost:8111 (uruchom WT w tle)');
+
+    liveSyncInterval = setInterval(async () => {
+      try {
+        const res = await fetch('http://127.0.0.1:8111/mission.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('Brak odpowiedzi');
+        const data = await res.json();
+        const inBattle = data && data.status === 'running';
+
+        if (inBattle) {
+          wasInBattle = true;
+          els.liveSyncBtn.textContent = 'WT Live: W BITWIE';
+        } else {
+          els.liveSyncBtn.textContent = 'WT Live: HANGAR';
+          // Gdy status zmienił się z trwającej bitwy na hangar — automatycznie dopisz bitwę
+          if (wasInBattle) {
+            wasInBattle = false;
+            const booster = Math.max(0, Number(state.rpBooster) || 0);
+            const effectiveRP = Math.round((Number(state.avgRP) || 1) * (1 + booster / 100));
+            logBattleResult(effectiveRP, Number(state.avgSL) || 0, 'Auto-WT');
+          }
+        }
+      } catch (err) {
+        els.liveSyncBtn.textContent = 'WT Live: BRAK GRY';
+      }
+    }, 4000);
+  });
+
+  // Bezpieczny reset danych (dwustopniowe kliknięcie bez wyskakującego okna alert/confirm)
+  els.resetBtn.addEventListener('click', () => {
+    if (els.resetBtn.dataset.confirm === 'true') {
+      state = { ...defaultState, history: [] };
+      syncInputsFromState();
+      recalculateAndRender();
+      els.resetBtn.dataset.confirm = 'false';
+      els.resetBtn.textContent = 'Resetuj dane';
+      clearTimeout(resetConfirmTimeout);
+    } else {
+      els.resetBtn.dataset.confirm = 'true';
+      els.resetBtn.textContent = 'Kliknij ponownie, aby potwierdzić';
+      resetConfirmTimeout = setTimeout(() => {
+        els.resetBtn.dataset.confirm = 'false';
+        els.resetBtn.textContent = 'Resetuj dane';
+      }, 3000);
+    }
+  });
+
+  // Inicjalizacja przy starcie strony
+  syncInputsFromState();
+  recalculateAndRender();
+</script>
+</body>
+</html>
